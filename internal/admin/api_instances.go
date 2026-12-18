@@ -777,6 +777,7 @@ const openfluxRoomCheckInterval = 20 * time.Second
 var (
 	openfluxRoomCheckMu   sync.Mutex
 	openfluxRoomCheckedAt = map[int]time.Time{}
+	openfluxRoomSynced    = map[int]string{}
 )
 
 // openfluxRoomCheckDue reports whether instance id may be scanned now, and
@@ -977,13 +978,27 @@ func (s *Server) buildInstance(id int) Instance {
 		// published list and push it to the subscription, throttled: the check
 		// shells out to journalctl and the UI polls this path often.
 		if openfluxRoomCheckDue(id) {
-			if detected := extractOpenFluxRoomFromJournal(InstanceService(id), transport); detected != "" && detected != strings.TrimSpace(vals["OLCRTC_ROOM_ID"]) {
-				vals["OLCRTC_ROOM_ID"] = detected
-				_ = SetEnvValue(envPath, "OLCRTC_ROOM_ID", detected)
-				if uri := s.buildURIWith(vals, clientID); uri != "" {
-					_ = s.refreshLinkedSubscriptionInstance(id, uri)
+			if detected := extractOpenFluxRoomFromJournal(InstanceService(id), transport); detected != "" {
+				curEnvRoom := strings.TrimSpace(vals["OLCRTC_ROOM_ID"])
+				openfluxRoomCheckMu.Lock()
+				alreadySynced := openfluxRoomSynced[id] == detected
+				openfluxRoomCheckMu.Unlock()
+				if detected != curEnvRoom || !alreadySynced {
+					if detected != curEnvRoom {
+						vals["OLCRTC_ROOM_ID"] = detected
+						_ = SetEnvValue(envPath, "OLCRTC_ROOM_ID", detected)
+					} else {
+						vals["OLCRTC_ROOM_ID"] = detected
+					}
+					if uri := s.buildURIWith(vals, clientID); uri != "" {
+						if err := s.refreshLinkedSubscriptionInstance(id, uri); err == nil {
+							openfluxRoomCheckMu.Lock()
+							openfluxRoomSynced[id] = detected
+							openfluxRoomCheckMu.Unlock()
+							logger.Infof("openflux %s: exit published a new room list on instance %d, subscription refreshed", transport, id)
+						}
+					}
 				}
-				logger.Infof("openflux %s: exit published a new room list on instance %d, subscription refreshed", transport, id)
 			}
 		}
 	}
