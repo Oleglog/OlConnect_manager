@@ -241,6 +241,8 @@ go.work.sum
 # files
 .env
 build/
+/bin/
+/olcrtc
 GEMINI.md
 code/package-lock.json
 !cmd/olcrtc/
