@@ -460,19 +460,27 @@ func (s *Server) deleteSubscription(w http.ResponseWriter, r *http.Request, slug
 
 	s.setMirrorDeleting(slug, true)
 	defer s.setMirrorDeleting(slug, false)
+	force := r.URL.Query().Get("force") == "true" || r.URL.Query().Get("force") == "1"
 	if _, err := s.store.GetMirror(slug); err == nil {
 		manager := s.currentMirror()
 		if manager == nil {
-			http.Error(w, "Mirror cleanup unavailable: Yandex settings are missing", http.StatusBadGateway)
-			return
-		}
-		ctx, cancel := context.WithTimeout(r.Context(), 60*time.Second)
-		err = manager.Delete(ctx, slug)
-		cancel()
-		if err != nil {
-			http.Error(w, "Mirror cleanup failed: "+err.Error(), http.StatusBadGateway)
-			logger.Errorf("deleteMirror %s: %v", slug, err)
-			return
+			if !force {
+				http.Error(w, "Mirror cleanup unavailable: Yandex settings are missing (pass ?force=true to delete locally)", http.StatusBadGateway)
+				return
+			}
+			logger.Warnf("deleteMirror %s: forced local delete without Yandex settings", slug)
+		} else {
+			ctx, cancel := context.WithTimeout(r.Context(), 60*time.Second)
+			err = manager.Delete(ctx, slug)
+			cancel()
+			if err != nil {
+				if !force {
+					http.Error(w, "Mirror cleanup failed: "+err.Error()+" (pass ?force=true to delete locally)", http.StatusBadGateway)
+					logger.Errorf("deleteMirror %s: %v", slug, err)
+					return
+				}
+				logger.Warnf("deleteMirror %s: forced local delete after mirror error: %v", slug, err)
+			}
 		}
 	} else if !errors.Is(err, store.ErrNotFound) {
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
@@ -800,6 +808,8 @@ func uriProvider(raw string) string {
 			return "openflux_telemost"
 		case t == "bitrix24" || t == "bitrix" || host == "bitrix24" || host == "bitrix" || strings.Contains(docURL, "bitrix24"):
 			return "openflux_bitrix24"
+		case t == "boards" || t == "board" || host == "boards" || host == "board" || strings.Contains(docURL, "boards.yandex.ru"):
+			return "openflux_boards"
 		case t == "vyandex" || t == "volga" || host == "vyandex" || strings.Contains(docURL, "/edit/d/"):
 			return "openflux_volga"
 		case t == "yandex" || host == "yandex" || strings.Contains(docURL, "yandex."):

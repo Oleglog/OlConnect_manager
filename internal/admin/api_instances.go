@@ -217,7 +217,7 @@ func (s *Server) createInstance(w http.ResponseWriter, r *http.Request) {
 
 	// Parse optional body for initial config.
 	carrier := "jitsi"
-	transport := "vp8channel"
+	transport := "datachannel"
 	name := ""
 	roomID := ""
 	vp8FPS := "120"
@@ -306,8 +306,14 @@ func (s *Server) createInstance(w http.ResponseWriter, r *http.Request) {
 				name = "OpenFlux Avito"
 			} else if transport == "cups" || transport == "cupsonline" || strings.Contains(roomID, "cups.online") {
 				name = "OpenFlux Cups"
+			} else if transport == "boards" || transport == "board" || strings.Contains(roomID, "boards.yandex.ru") {
+				name = "OpenFlux Boards"
+			} else if transport == "bitrix24" || transport == "bitrix" || strings.Contains(roomID, "bitrix24") {
+				name = "OpenFlux Bitrix24"
 			} else if transport == "telemost" || strings.Contains(roomID, "telemost.yandex.ru") {
 				name = "OpenFlux Telemost"
+			} else if transport == "vyandex" || transport == "volga" || strings.Contains(roomID, "/edit/d/") {
+				name = "OpenFlux Volga"
 			} else {
 				name = "OpenFlux Yandex"
 			}
@@ -984,6 +990,10 @@ func (s *Server) buildInstance(id int) Instance {
 	authToken := strings.TrimSpace(vals["OLCRTC_AUTH_TOKEN"])
 	authExpiresAt, _ := parseJWTExpiry(authToken)
 	openfluxKey := strings.TrimSpace(vals["OLCRTC_OPENFLUX_KEY"])
+	if openfluxKey == "" {
+		openfluxKey = strings.TrimSpace(vals["OPENFLUX_KEY"])
+	}
+	hasOpenFluxKey := openfluxKey != "" || (carrier == "openflux" && (transport == "boards" || transport == "board") && strings.TrimSpace(vals["OLCRTC_KEY"]) != "")
 	openfluxCodec := strings.TrimSpace(vals["OLCRTC_OPENFLUX_CODEC"])
 	if openfluxCodec == "" {
 		openfluxCodec = strings.TrimSpace(vals["OLCRTC_CODEC"])
@@ -1017,7 +1027,7 @@ func (s *Server) buildInstance(id int) Instance {
 		HasAuthToken:            authToken != "",
 		AuthTokenExpiresAt:      authExpiresAt,
 		AuthTokenExpired:        authExpiresAt > 0 && time.Now().Unix() >= authExpiresAt,
-		HasOpenFluxKey:          openfluxKey != "",
+		HasOpenFluxKey:          hasOpenFluxKey,
 		OpenFluxKey:             openfluxKey,
 		OpenFluxCodec:           openfluxCodec,
 		HasB24Cookies:           strings.TrimSpace(vals["OLCRTC_B24_COOKIES"]) != "",

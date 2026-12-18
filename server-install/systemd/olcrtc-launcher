@@ -180,9 +180,10 @@ if [ "$carrier" = "openflux" ]; then
     if [ -n "${OLCRTC_WARP_PROXY:-}" ]; then
         proxy_flags="$proxy_flags --warp-proxy ${OLCRTC_WARP_PROXY}"
     fi
-    if [ -z "${OLCRTC_SOCKS_PROXY:-}" ] && (echo > /dev/tcp/127.0.0.1/40000) 2>/dev/null; then
-        OLCRTC_SOCKS_PROXY="127.0.0.1:40000"
-    fi
+    # Do not auto-attach 127.0.0.1:40000: a listening but broken local proxy
+    # (e.g. a dead x-ui WARP outbound) traps every OpenFlux instance in a
+    # restart loop. Only route signaling via SOCKS when OLCRTC_SOCKS_PROXY is
+    # explicitly configured for the instance.
     if [ -n "${OLCRTC_SOCKS_PROXY:-}" ]; then
         proxy_flags="$proxy_flags --socks-proxy ${OLCRTC_SOCKS_PROXY}"
         p_url="${OLCRTC_SOCKS_PROXY}"

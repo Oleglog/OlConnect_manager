@@ -299,7 +299,12 @@ func (s *Server) handleStatic(w http.ResponseWriter, r *http.Request) {
 	}
 	data, err := staticFS.ReadFile("static" + path)
 	if err != nil {
-		// Fallback to index.html for SPA routing.
+		// Fallback to index.html for SPA routing, but only for a route: a missing
+		// asset has to answer 404 instead of silently returning HTML with 200.
+		if ext := strings.TrimPrefix(filepath.Ext(path), "."); ext != "" && ext != "html" {
+			http.Error(w, "Not Found", http.StatusNotFound)
+			return
+		}
 		data, err = staticFS.ReadFile("static/index.html")
 		if err != nil {
 			http.Error(w, "Not Found", http.StatusNotFound)
@@ -317,6 +322,14 @@ func (s *Server) handleStatic(w http.ResponseWriter, r *http.Request) {
 		contentType = "text/css; charset=utf-8"
 	case strings.HasSuffix(path, ".ico"):
 		contentType = "image/x-icon"
+	case strings.HasSuffix(path, ".woff2"):
+		contentType = "font/woff2"
+	case strings.HasSuffix(path, ".woff"):
+		contentType = "font/woff"
+	case strings.HasSuffix(path, ".svg"):
+		contentType = "image/svg+xml"
+	case strings.HasSuffix(path, ".png"):
+		contentType = "image/png"
 	}
 	w.Header().Set("Content-Type", contentType)
 	_, _ = w.Write(data)
@@ -480,6 +493,7 @@ func (s *Server) handleSystemMirrorConfigTest(w http.ResponseWriter, r *http.Req
 		Provider:   provider,
 		OAuthToken: token,
 		BasePath:   strings.TrimSpace(req.BasePath),
+		Proxy:      ReadMirrorProxy(s.cfg.ConfigDir),
 	})
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()

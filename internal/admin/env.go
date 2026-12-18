@@ -117,15 +117,37 @@ func WriteAdminEnv(configDir string, port int, username, password, domain string
 		return err
 	}
 
-	lines := []string{
-		fmt.Sprintf("OLCRTC_ADMIN_PORT=%d", port),
-		fmt.Sprintf("OLCRTC_ADMIN_USER=%s", username),
-		fmt.Sprintf("OLCRTC_ADMIN_PASS=%s", password),
-		fmt.Sprintf("OLCRTC_ADMIN_DOMAIN=%s", domain),
-		fmt.Sprintf("OLCRTC_SUB_PORT=%d", subPort),
-		fmt.Sprintf("OLCRTC_SUB_PUBLIC_URL=%s", subPublicURL),
+	// Preserve existing keys (such as OLCRTC_SUB_LISTEN and OLCRTC_ADMIN_TOKEN)
+	// so changing credentials/domain/subscription URL does not break Caddy's
+	// fixed loopback proxy target on restart.
+	existing := ReadInstanceEnv(f)
+	existing["OLCRTC_ADMIN_PORT"] = strconv.Itoa(port)
+	existing["OLCRTC_ADMIN_USER"] = username
+	existing["OLCRTC_ADMIN_PASS"] = password
+	existing["OLCRTC_ADMIN_DOMAIN"] = domain
+	existing["OLCRTC_SUB_PORT"] = strconv.Itoa(subPort)
+	existing["OLCRTC_SUB_PUBLIC_URL"] = subPublicURL
+
+	var sb strings.Builder
+	for _, k := range []string{
+		"OLCRTC_ADMIN_PORT",
+		"OLCRTC_ADMIN_USER",
+		"OLCRTC_ADMIN_PASS",
+		"OLCRTC_ADMIN_DOMAIN",
+		"OLCRTC_SUB_PORT",
+		"OLCRTC_SUB_LISTEN",
+		"OLCRTC_SUB_PUBLIC_URL",
+		"OLCRTC_ADMIN_TOKEN",
+	} {
+		if v, ok := existing[k]; ok {
+			fmt.Fprintf(&sb, "%s=%s\n", k, v)
+			delete(existing, k)
+		}
 	}
-	return os.WriteFile(f, []byte(strings.Join(lines, "\n")+"\n"), 0644)
+	for k, v := range existing {
+		fmt.Fprintf(&sb, "%s=%s\n", k, v)
+	}
+	return os.WriteFile(f, []byte(sb.String()), 0640)
 }
 
 // ReadInstanceEnv reads all values from an instance env file.
@@ -165,7 +187,7 @@ func WriteInstanceEnv(path string, vals map[string]string) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
 		return err
 	}
-	return os.WriteFile(path, []byte(sb.String()), 0644)
+	return os.WriteFile(path, []byte(sb.String()), 0640)
 }
 
 // SetEnvValue sets a single key in an env file.

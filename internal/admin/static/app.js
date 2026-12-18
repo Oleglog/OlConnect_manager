@@ -8,6 +8,64 @@ let loginNotice = ''; // one-shot message shown on the login screen
 let usagePollTimer = null;
 const latestInstanceUsage = new Map();
 
+function escHtml(v) {
+  return String(v == null ? '' : v)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function renderHistoryRail(inst) {
+  const hist = Array.isArray(inst.history) ? inst.history : [];
+  if (!hist.length) return null;
+  const slots = hist.slice(-60);
+  const pad = Math.max(0, 60 - slots.length);
+  const wrap = el('div', 'history-rail-wrap');
+  const meta = el('div', 'history-rail-meta');
+  const last = slots[slots.length - 1] || {};
+  const liveCount = slots.filter(s => s && s.state === 'L').length;
+  const restartSum = slots.reduce((acc, s) => acc + ((s && s.restarts) || 0), 0);
+  const rejectSum = slots.reduce((acc, s) => acc + ((s && s.rejects) || 0), 0);
+  const left = document.createElement('span');
+  left.textContent = '60 мин · живо ' + liveCount + '/' + slots.length;
+  const right = document.createElement('span');
+  const parts = [];
+  if (restartSum > 0) parts.push('рест: ' + restartSum);
+  if (rejectSum > 0) parts.push('429: ' + rejectSum);
+  if (last.state === 'D') parts.push('упал');
+  else if (last.state === 'U') parts.push('рвётся');
+  else if (last.state === 'P') parts.push('нагрузка');
+  right.textContent = parts.join(' · ') || (last.state === 'L' ? 'стабильно' : 'остановлен');
+  meta.appendChild(left);
+  meta.appendChild(right);
+  const rail = el('div', 'history-rail');
+  for (let i = 0; i < pad; i++) {
+    const t = document.createElement('span');
+    t.className = 'rail-tick st-none';
+    rail.appendChild(t);
+  }
+  const names = { L: 'Жив', P: 'Нагрузка', U: 'Рвётся', D: 'Мёртв', I: 'Остановлен' };
+  for (const s of slots) {
+    const t = document.createElement('span');
+    const st = (s && s.state) ? String(s.state) : 'none';
+    t.className = 'rail-tick st-' + (names[st] ? st : 'none');
+    if (s && s.at) {
+      const dt = new Date(s.at * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const detail = [dt, names[st] || 'нет данных'];
+      if (s.restarts) detail.push('рестартов: ' + s.restarts);
+      if (s.rejects) detail.push('429: ' + s.rejects);
+      if (s.peers) detail.push('клиентов: ' + s.peers);
+      t.title = detail.join(' · ');
+    }
+    rail.appendChild(t);
+  }
+  wrap.appendChild(meta);
+  wrap.appendChild(rail);
+  return wrap;
+}
+
 const JITSI_PRESETS = [
   { host: 'meet.jit.si', label: 'meet.jit.si', preferred: true, note: 'official, baseline' },
   { host: 'jitsi.hamburg.ccc.de', label: 'hamburg.ccc', preferred: true, note: 'tested public' },
@@ -908,13 +966,13 @@ function renderInstanceCard(inst, context = {}) {
   usageBadge.dataset.instanceUsage = String(inst.id);
   setUsageBadge(usageBadge, inst);
   const carrierBadge = el('span', 'badge badge-blue');
-  carrierBadge.innerHTML = icon('tag', 12) + '<span>' + (inst.carrier || '-') + '</span>';
+  carrierBadge.innerHTML = icon('tag', 12) + '<span>' + escHtml(inst.carrier || '-') + '</span>';
   const transportBadge = el('span', 'badge');
   // Human-readable transport names + room-setup hints: raw values like
   // "vyandex"/"cupsonline" mean nothing at a glance. Mirrors
   // ProfileEditorDialog.kt labels on the Android client.
   const transportInfo = fmtTransportInfo(inst);
-  transportBadge.innerHTML = icon('wifi', 12) + '<span>' + transportInfo.label + '</span>';
+  transportBadge.innerHTML = icon('wifi', 12) + '<span>' + escHtml(transportInfo.label) + '</span>';
   if (transportInfo.hint) transportBadge.title = transportInfo.hint;
   badges.appendChild(usageBadge);
   badges.appendChild(carrierBadge);
@@ -927,7 +985,7 @@ function renderInstanceCard(inst, context = {}) {
   }
   if (inst.carrier === 'jitsi') {
     const bridgeBadge = el('span', 'badge');
-    bridgeBadge.innerHTML = icon('sliders-horizontal', 12) + '<span>bridge: ' + (inst.jitsi_bridge_mode || 'auto') + '</span>';
+    bridgeBadge.innerHTML = icon('sliders-horizontal', 12) + '<span>bridge: ' + escHtml(inst.jitsi_bridge_mode || 'auto') + '</span>';
     bridgeBadge.title = 'Jitsi bridge mode: auto, colibri-ws или sctp';
     badges.appendChild(bridgeBadge);
   }
@@ -960,10 +1018,14 @@ function renderInstanceCard(inst, context = {}) {
   }
   if (inst.uptime) {
     const upBadge = el('span', 'badge');
-    upBadge.innerHTML = icon('clock', 12) + '<span>' + inst.uptime + '</span>';
+    upBadge.innerHTML = icon('clock', 12) + '<span>' + escHtml(inst.uptime) + '</span>';
     badges.appendChild(upBadge);
   }
   card.appendChild(badges);
+
+  // 60-minute state ribbon from backend instance_history
+  const railEl = renderHistoryRail(inst);
+  if (railEl) card.appendChild(railEl);
 
   // Meta rows
   const meta = el('div', 'space-y-1.5 text-xs');

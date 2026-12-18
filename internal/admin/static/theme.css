@@ -1,0 +1,342 @@
+/* OlConnect Manager — Graphite Rail Theme Overlay (Option A)
+ * Loaded after style.css. Drops cdn.tailwindcss.com completely, keeps modal
+ * workflows, restores Cyrillic Manrope/JetBrains Mono via /fonts.css, uses
+ * hue-separated status colours from /tokens.css, and styles the 60-min
+ * instance-history rail sparkline.
+ */
+
+:root {
+  --color-primary: var(--accent);
+  --color-primary-hover: #d4f76e;
+  --color-primary-focus: var(--accent-dim);
+
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-subtle: rgba(198, 242, 78, 0.10);
+  --color-accent-border: rgba(198, 242, 78, 0.32);
+
+  --color-canvas: var(--bg);
+  --color-surface-1: var(--surface);
+  --color-surface-2: var(--surface-raised);
+  --color-surface-3: var(--surface-hover);
+
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-subtle: var(--ink-faint);
+  --color-ink-tertiary: #5d6a64;
+
+  --color-hairline: var(--line);
+  --color-hairline-strong: var(--line-strong);
+  --color-hairline-tertiary: #495952;
+
+  --color-success: var(--st-live);
+  --color-success-strong: var(--st-live);
+  --color-error: var(--st-down);
+  --color-error-strong: #ff7a7a;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; overflow-x: clip; }
+
+body {
+  background: var(--bg);
+  background-image:
+    radial-gradient(900px 420px at 12% -10%, rgba(198, 242, 78, 0.055), transparent 60%),
+    radial-gradient(700px 360px at 90% 0%, rgba(55, 192, 139, 0.045), transparent 60%);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, p { margin: 0; }
+button, input, select, textarea { font-family: inherit; }
+
+/* ── Minimal utility set (replaces Tailwind Play CDN) ─────────────────────── */
+.hidden { display: none !important; }
+.flex { display: flex; }
+.inline-flex { display: inline-flex; }
+.flex-col { flex-direction: column; }
+.flex-wrap { flex-wrap: wrap; }
+.flex-1 { flex: 1 1 0%; }
+.flex-shrink-0, .shrink-0 { flex-shrink: 0; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.justify-center { justify-content: center; }
+.justify-end { justify-content: flex-end; }
+.grid { display: grid; }
+.grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.gap-1 { gap: 4px; }
+.gap-1\.5 { gap: 6px; }
+.gap-2 { gap: 8px; }
+.gap-3 { gap: 12px; }
+.gap-3\.5 { gap: 14px; }
+.gap-4 { gap: 16px; }
+.space-y-1\.5 > * + * { margin-top: 6px; }
+.space-y-2 > * + * { margin-top: 8px; }
+.space-y-3 > * + * { margin-top: 12px; }
+.space-y-4 > * + * { margin-top: 16px; }
+
+.min-h-screen { min-height: 100vh; }
+.min-w-0 { min-width: 0; }
+.w-full { width: 100%; }
+.w-11 { width: 44px; }
+.h-11 { height: 44px; }
+.h-2 { height: 8px; }
+.max-w-sm { max-width: 24rem; }
+.max-w-3xl { max-width: 48rem; }
+.max-w-6xl { max-width: 72rem; }
+.max-h-72 { max-height: 18rem; }
+.mx-auto { margin-left: auto; margin-right: auto; }
+
+.p-2 { padding: 8px; }
+.p-3 { padding: 12px; }
+.p-4 { padding: 16px; }
+.p-5 { padding: 20px; }
+.p-6 { padding: 24px; }
+.p-8 { padding: 32px; }
+.px-2 { padding-left: 8px; padding-right: 8px; }
+.py-1 { padding-top: 4px; padding-bottom: 4px; }
+.pr-1 { padding-right: 4px; }
+.pt-2 { padding-top: 8px; }
+
+.mb-0 { margin-bottom: 0; }
+.mb-1 { margin-bottom: 4px; }
+.mb-2 { margin-bottom: 8px; }
+.mb-3 { margin-bottom: 12px; }
+.mb-4 { margin-bottom: 16px; }
+.mb-6 { margin-bottom: 24px; }
+.mb-8 { margin-bottom: 32px; }
+.mt-0\.5 { margin-top: 2px; }
+.mt-1 { margin-top: 4px; }
+.mt-1\.5 { margin-top: 6px; }
+.mt-2 { margin-top: 8px; }
+.mt-3 { margin-top: 12px; }
+
+.overflow-auto { overflow: auto; }
+.overflow-hidden { overflow: hidden; }
+.overflow-y-auto { overflow-y: auto; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.break-all { word-break: break-all; }
+.cursor-pointer { cursor: pointer; }
+
+.font-mono { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.font-medium { font-weight: 500; }
+.font-semibold { font-weight: 600; }
+.font-bold { font-weight: 700; }
+.uppercase { text-transform: uppercase; }
+.tracking-wider { letter-spacing: 0.06em; }
+.leading-relaxed { line-height: 1.625; }
+.text-center { text-align: center; }
+.text-right { text-align: right; }
+.text-xs { font-size: 12px; line-height: 1.35; }
+.text-sm { font-size: 13px; line-height: 1.45; }
+.text-base { font-size: 15px; line-height: 1.5; }
+.text-lg { font-size: 17px; line-height: 1.35; }
+.text-xl { font-size: 20px; line-height: 1.25; }
+
+.border { border: 1px solid var(--line); }
+.rounded { border-radius: 6px; }
+.rounded-lg { border-radius: 10px; }
+
+.bg-black { background: var(--bg-deep); }
+.bg-gray-800 { background: var(--surface-raised); }
+.bg-gray-800\/30 { background: rgba(28, 35, 32, 0.55); }
+.border-gray-700 { border-color: var(--line-strong); }
+.bg-amber-500\/10 { background: rgba(232, 178, 58, 0.10); }
+.bg-amber-900\/30 { background: rgba(232, 178, 58, 0.14); }
+.border-amber-500\/50 { border-color: rgba(232, 178, 58, 0.45); }
+.border-amber-700\/40 { border-color: rgba(232, 178, 58, 0.35); }
+.bg-red-500\/10 { background: rgba(224, 82, 82, 0.12); }
+.border-red-500\/50 { border-color: rgba(224, 82, 82, 0.45); }
+.bg-violet-500 { background: var(--accent); }
+
+.text-amber-200 { color: #f6df9e; }
+.text-amber-300 { color: #f0ca6d; }
+.text-amber-400 { color: var(--st-degraded); }
+.text-emerald-300 { color: var(--st-live); }
+.text-indigo-400 { color: var(--accent); }
+.text-red-200 { color: #f7b3b3; }
+.text-red-400, .text-rose-400 { color: var(--st-down); }
+
+@media (min-width: 640px) {
+  .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 768px) {
+  .md\:flex-row { flex-direction: row; }
+  .md\:items-center { align-items: center; }
+  .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .md\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+  .lg\:grid-cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+@media (min-width: 1280px) {
+  .xl\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* ── Semantic surface & status polish ─────────────────────────────────────── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+}
+
+.card-hover:hover {
+  border-color: var(--line-strong);
+  background: #181e1c;
+}
+
+.status-dot.status-running,
+.status-dot.status-active,
+.status-dot.dot-green {
+  background: var(--st-live) !important;
+  box-shadow: 0 0 0 3px rgba(55, 192, 139, 0.18);
+}
+
+.status-dot.status-failed,
+.status-dot.dot-red {
+  background: var(--st-down) !important;
+  box-shadow: 0 0 0 3px rgba(224, 82, 82, 0.18);
+}
+
+.status-dot.status-inactive,
+.status-dot.status-stopped,
+.status-dot.dot-gray {
+  background: var(--st-idle) !important;
+}
+
+.status-pill.status-pill-running,
+.status-pill.pill-green,
+.status-pill.status-running {
+  background: rgba(55, 192, 139, 0.14) !important;
+  color: var(--st-live) !important;
+  border-color: rgba(55, 192, 139, 0.35) !important;
+}
+
+.status-pill.status-pill-failed,
+.status-pill.pill-red,
+.status-pill.status-failed {
+  background: rgba(224, 82, 82, 0.14) !important;
+  color: var(--st-down) !important;
+  border-color: rgba(224, 82, 82, 0.35) !important;
+}
+
+.status-pill.status-pill-inactive,
+.status-pill.pill-gray,
+.status-pill.status-inactive {
+  background: rgba(138, 151, 145, 0.12) !important;
+  color: var(--st-idle) !important;
+  border-color: rgba(138, 151, 145, 0.28) !important;
+}
+
+.badge {
+  font-family: var(--font-ui);
+  border-color: var(--line-strong);
+  background: var(--surface-raised);
+  color: var(--ink-muted);
+}
+
+.badge-blue {
+  background: rgba(198, 242, 78, 0.08) !important;
+  border-color: rgba(198, 242, 78, 0.26) !important;
+  color: var(--accent) !important;
+}
+
+.badge-emerald {
+  background: rgba(55, 192, 139, 0.12) !important;
+  border-color: rgba(55, 192, 139, 0.30) !important;
+  color: var(--st-live) !important;
+}
+
+.badge-amber {
+  background: rgba(232, 178, 58, 0.12) !important;
+  border-color: rgba(232, 178, 58, 0.32) !important;
+  color: var(--st-degraded) !important;
+}
+
+.btn-primary {
+  background: var(--accent) !important;
+  color: var(--accent-ink) !important;
+  border-color: transparent !important;
+  font-weight: 600;
+}
+
+.btn-primary:hover {
+  background: #d4f76e !important;
+}
+
+.btn-secondary {
+  background: var(--surface-raised) !important;
+  border-color: var(--line-strong) !important;
+  color: var(--ink) !important;
+}
+
+.btn-secondary:hover {
+  background: var(--surface-hover) !important;
+}
+
+.btn-danger {
+  background: rgba(224, 82, 82, 0.12) !important;
+  border-color: rgba(224, 82, 82, 0.35) !important;
+  color: #ff8c8c !important;
+}
+
+.btn-danger:hover {
+  background: rgba(224, 82, 82, 0.20) !important;
+}
+
+.input, input[type="text"], input[type="password"], input[type="number"], select, textarea {
+  background: var(--bg-deep);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  border-radius: 8px;
+}
+
+.input:focus, input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(198, 242, 78, 0.18);
+}
+
+/* ── 60-minute state rail inside instance cards ───────────────────────────── */
+.history-rail-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 2px;
+}
+
+.history-rail-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-num);
+  font-size: 11px;
+  color: var(--ink-faint);
+}
+
+.history-rail {
+  display: grid;
+  grid-template-columns: repeat(60, minmax(0, 1fr));
+  gap: 2px;
+  height: 12px;
+  align-items: stretch;
+}
+
+.rail-tick {
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.06);
+  min-width: 1px;
+}
+
+.rail-tick.st-L { background: var(--st-live); }
+.rail-tick.st-P { background: var(--st-warn); }
+.rail-tick.st-U { background: var(--st-degraded); }
+.rail-tick.st-D { background: var(--st-down); }
+.rail-tick.st-I { background: var(--st-idle); opacity: 0.45; }
+.rail-tick.st-none { background: rgba(255, 255, 255, 0.06); }
